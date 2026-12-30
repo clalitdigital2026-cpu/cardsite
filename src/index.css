@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #171717;
+  --color-brand: #ffe229;
+  --color-paper: #faf9f4;
+  --color-mute: #6b6b6b;
+  --color-line: #e6e6e6;
+  --font-sans: 'Heebo Variable', system-ui, sans-serif;
+  --radius-card: 12px;
+}
+
+html {
+  color: var(--color-ink);
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, input[type='range'] { cursor: pointer; }
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* כרטיס בגלריה: מתרומם מעט ונוטה הצידה. רק במכשירים עם עכבר. */
+.tile-face { transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 260ms ease; }
+.tile-cta { opacity: 0; transform: translate(50%, 6px); transition: opacity 160ms ease, transform 160ms ease; }
+@media (hover: hover) {
+  .tile:hover .tile-face, .tile:focus-within .tile-face {
+    transform: translateY(-6px) rotate(var(--tilt));
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  }
+  .tile:hover .tile-cta, .tile:focus-within .tile-cta { opacity: 1; transform: translate(50%, 0); }
+  .tile-heart:not([aria-pressed='true']) { opacity: 0; }
+  .tile:hover .tile-heart, .tile:focus-within .tile-heart { opacity: 1; }
+}
+
+/* הלוגו: גבה שמתרוממת במעבר עכבר, מצמוץ כשבוחרים כרטיס. */
+.logo-browR, .logo-browL, .logo-eyes, .logo-mouth { transform-box: fill-box; transform-origin: center; }
+.logo-browR, .logo-browL { transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+@media (hover: hover) {
+  .logo:hover .logo-browR { transform: translateY(-34px) rotate(-5deg); }
+  .logo:hover .logo-browL { transform: translateY(12px); }
+}
+.logo[data-blink='true'] .logo-eyes { animation: blink 260ms ease-in-out; }
+@keyframes blink { 50% { transform: scaleY(0.08); } }
+
+input[type='range'].slider {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+}
+.slider::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: #d4d4d4; }
+.slider::-moz-range-track { height: 3px; border-radius: 3px; background: #d4d4d4; }
+.slider::-webkit-slider-thumb {
+  appearance: none; width: 22px; height: 22px; margin-top: -9.5px;
+  border-radius: 50%; background: var(--color-ink); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--color-ink);
+}
+.slider::-moz-range-thumb {
+  width: 17px; height: 17px; border-radius: 50%; background: var(--color-ink);
+  border: 3px solid #fff; box-shadow: 0 0 0 1px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .tile:hover .tile-face, .tile:focus-within .tile-face { transform: none; }
+}
