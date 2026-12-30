@@ -18,6 +18,10 @@ npm run e2e        # בדיקות בדפדפן על ה-build (דורש Playwrigh
 
 `dist` הוא אתר סטטי לכל דבר ומתאים ל-Cloudflare Pages, Netlify, Vercel או GitHub Pages.
 
+כל מיזוג ל-`main` מפרסם לבד ל-GitHub Pages (`.github/workflows/deploy.yml`), עם הכתובת הנכונה. נדרש פעם אחת: Settings, Pages, Source: GitHub Actions.
+
+לאחסון אחר:
+
 | משתנה | שימוש |
 | --- | --- |
 | `SITE_URL` | כתובת האתר המלאה. נדרש כדי שקישור לכרטיס יציג את התמונה שלו בוואטסאפ. |
