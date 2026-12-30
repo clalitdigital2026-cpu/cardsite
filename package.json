@@ -1,0 +1,44 @@
+{
+  "name": "in-your-face",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/postbuild.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "cards": "node scripts/render-cards.mjs",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/frank-ruhl-libre": "^6.0.0",
+    "@fontsource-variable/heebo": "^6.0.0",
+    "@fontsource-variable/rubik": "^6.0.0",
+    "@fontsource/amatic-sc": "^6.0.1",
+    "@fontsource/bellefair": "^6.0.0",
+    "@fontsource/gveret-levin": "^6.0.0",
+    "@fontsource/karantina": "^6.0.0",
+    "@fontsource/playpen-sans-hebrew": "^6.0.0",
+    "@fontsource/rubik-bubbles": "^6.0.0",
+    "@fontsource/secular-one": "^6.0.0",
+    "@fontsource/suez-one": "^6.0.0",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
