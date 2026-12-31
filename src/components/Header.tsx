@@ -1,6 +1,6 @@
 import { Heart, Search, Shuffle, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { categories } from '../content'
+import { topCategories } from '../content'
 import { useFavorites } from '../lib/favorites'
 import { linkProps } from '../lib/router'
 import { Logo } from './Logo'
@@ -66,7 +66,7 @@ export function Header({ query, onQuery, onSurprise, activeCategory, favoritesAc
         </a>
 
         <nav aria-label="קטגוריות" className="hidden gap-6 lg:flex">
-          {categories.map((c) => (
+          {topCategories.map((c) => (
             <CategoryLink key={c.id} id={c.id} title={c.title} active={c.id === activeCategory} />
           ))}
         </nav>
@@ -102,9 +102,9 @@ export function Header({ query, onQuery, onSurprise, activeCategory, favoritesAc
         </div>
       </div>
       {open && <div className="px-4 pb-3 sm:px-6 lg:hidden">{field(true)}</div>}
-      {categories.length > 1 && (
+      {topCategories.length > 1 && (
         <nav aria-label="קטגוריות" className="no-scrollbar flex gap-5 overflow-x-auto px-4 sm:px-6 lg:hidden">
-          {categories.map((c) => (
+          {topCategories.map((c) => (
             <CategoryLink key={c.id} id={c.id} title={c.title} active={c.id === activeCategory} />
           ))}
         </nav>

@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { allCards, categories, searchCards } from '../src/content'
+import { allCards, categories, searchCards, topCategories } from '../src/content'
 import { CARD_H, CARD_W } from '../src/lib/types'
 
 // המשפטים כפי שנמסרו בבריף. לא משנים כאן כדי לגרום לבדיקה לעבור.
@@ -42,15 +42,20 @@ const BRIEF = `מזל טוב! מעכשיו הוא בעיה של מישהי אח�
 הלב שלך שבור. חוש ההומור שלך עדיין עובד. יש תקווה.
 את תעברי את זה. אני אביא יין.`.split('\n')
 
-const divorce = allCards.filter((c) => c.category === 'divorce')
+// design/<קטגוריה>/*.ts, פונקציה dNN לכל כרטיס
+const designs = readdirSync('design', { withFileTypes: true })
+  .filter((d) => d.isDirectory() && d.name !== 'fonts')
+  .flatMap((d) => readdirSync(`design/${d.name}`).flatMap((f) =>
+    [...readFileSync(`design/${d.name}/${f}`, 'utf8').matchAll(/export function (d\d+)/g)].map((m) => `${d.name}:${m[1]}`)))
 
-test('כל 37 המשפטים קיימים, מדויקים ולפי הסדר', () => {
-  expect(divorce.map((c) => c.originalText)).toEqual(BRIEF)
+const sets = ['divorce', 'divorce-words'].map((id) => categories.find((c) => c.id === id)!)
+
+test.each(sets.map((s) => [s.id, s] as const))('%s: כל 37 המשפטים קיימים, מדויקים ולפי הסדר', (_, s) => {
+  expect(s.cards.map((c) => c.originalText)).toEqual(BRIEF)
 })
 
-test('חלוקה לתת-קטגוריות: 10, 10, 9, 8', () => {
-  const cat = categories.find((c) => c.id === 'divorce')!
-  expect(cat.subcategories.map((s) => divorce.filter((c) => c.subcategory === s.id).length)).toEqual([10, 10, 9, 8])
+test.each(sets.map((s) => [s.id, s] as const))('%s: חלוקה לתת-קטגוריות 10, 10, 9, 8', (_, cat) => {
+  expect(cat.subcategories.map((s) => cat.cards.filter((c) => c.subcategory === s.id).length)).toEqual([10, 10, 9, 8])
 })
 
 test('מזהים ייחודיים', () => {
@@ -58,7 +63,9 @@ test('מזהים ייחודיים', () => {
 })
 
 test.each(allCards.map((c) => [c.id, c] as const))('%s: הטקסט המעוצב, האיור והאזור האישי תקינים', (_, c) => {
-  expect(c.typography.flatMap((b) => b.lines.map((l) => l.text)).join(' ')).toBe(c.originalText)
+  // כרטיס בלי typography מצויר ב-design/, ושם npm run cards משווה את הטקסט למקור.
+  if (c.typography.length) expect(c.typography.flatMap((b) => b.lines.map((l) => l.text)).join(' ')).toBe(c.originalText)
+  else expect(designs, `אין עיצוב ל-${c.id}`).toContain(`${c.category}:d${c.id.slice(-2)}`)
   expect(c.textPosition).toHaveLength(c.typography.length)
   expect(existsSync(`public/cards/art/${c.image}`)).toBe(true)
   for (const f of [`thumbs/${c.id}-400.webp`, `thumbs/${c.id}-800.webp`, `og/${c.id}.jpg`])
@@ -72,9 +79,13 @@ test.each(allCards.map((c) => [c.id, c] as const))('%s: הטקסט המעוצב,
   expect(new Set(a.colors).size).toBe(a.colors.length)
 })
 
+test('כל parent מצביע על קטגוריה ראשית קיימת', () => {
+  for (const c of categories) if (c.parent) expect(topCategories.map((t) => t.id)).toContain(c.parent)
+})
+
 test('חיפוש לפי טקסט, תגית וגרשיים', () => {
   expect(searchCards('יין').map((c) => c.id)).toContain('divorce-37')
-  expect(searchCards('שמפניה').length).toBeGreaterThanOrEqual(3)
-  expect(searchCards('בסדר מה שתגיד').map((c) => c.id)).toEqual(['divorce-10'])
+  expect(searchCards('שמפניה').map((c) => c.id)).toContain('divorce-07')
+  expect(searchCards('בסדר מה שתגיד').map((c) => c.id)).toEqual(['divorce-10', 'divorce-words-10'])
   expect(searchCards('קרוקודיל')).toEqual([])
 })

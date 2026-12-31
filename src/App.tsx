@@ -4,7 +4,7 @@ import { CategoryPage } from './components/CategoryPage'
 import { Editor } from './components/Editor'
 import { Gallery } from './components/Gallery'
 import { Header } from './components/Header'
-import { allCards, categories, getCard, searchCards } from './content'
+import { allCards, categories, topCategories, getCard, searchCards } from './content'
 import { useFavorites } from './lib/favorites'
 import { goBack, linkProps, navigate, useRoute } from './lib/router'
 import type { Card } from './lib/types'
@@ -19,7 +19,9 @@ export function App() {
   const lastRandom = useRef('')
 
   // העורך נפתח מעל הגלריה, והיא נשארת מאחוריו באותו מקום.
-  const [background, setBackground] = useState<Route>(route.name === 'card' ? { name: 'category' } : route)
+  const [background, setBackground] = useState<Route>(
+    route.name === 'card' ? { name: 'category', id: getCard(route.id)?.category } : route,
+  )
   if (route.name !== 'card' && route !== background) setBackground(route)
 
   const card = route.name === 'card' ? getCard(route.id) : undefined
@@ -28,7 +30,7 @@ export function App() {
     (route.name === 'category' && !!route.id && !categories.some((c) => c.id === route.id))
   const category =
     background.name === 'category'
-      ? (categories.find((c) => c.id === (background.id ?? card?.category)) ?? categories[0])
+      ? (categories.find((c) => c.id === background.id) ?? topCategories[0])
       : undefined
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function App() {
     navigate({ name: 'card', id: pick.id })
   }
 
-  const close = useCallback(() => goBack({ name: 'category' }), [])
+  const close = useCallback(() => goBack(background), [background])
   const results = query.trim() ? searchCards(query) : null
 
   return (
@@ -62,7 +64,7 @@ export function App() {
           query={query}
           onQuery={search}
           onSurprise={surprise}
-          activeCategory={results ? undefined : category?.id}
+          activeCategory={results ? undefined : (category?.parent ?? category?.id)}
           favoritesActive={background.name === 'favorites'}
           blinkKey={card?.id}
         />

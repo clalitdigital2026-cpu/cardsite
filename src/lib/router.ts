@@ -39,6 +39,8 @@ export function linkProps(route: Route) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       e.preventDefault()
       navigate(route)
+      // עמוד חדש מתחיל מלמעלה. כרטיס נפתח מעל הגלריה, שנשארת במקומה.
+      if (route.name !== 'card') window.scrollTo(0, 0)
     },
   }
 }

@@ -2,6 +2,7 @@
   "id": "divorce",
   "title": "גירושין",
   "subtitle": "לכל סוף יש קבוצת וואטסאפ.",
+  "cardsTitle": "הכרטיסים המאוירים",
   "order": 1,
   "subcategories": [
     { "id": "free", "title": "מזל טוב, השתחררת" },

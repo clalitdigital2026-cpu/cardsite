@@ -35,9 +35,10 @@ const save = async (p) => {
 
 try {
   const desktop = await open({ viewport: { width: 1440, height: 900 } })
-  await check('37 כרטיסים, 4 בשורה במחשב, 3 בטאבלט, 2 בטלפון, ביחס 4:5', async () => {
+  await check('12 כרטיסים טיפוגרפיים ו-37 מאוירים, 4 בשורה במחשב, 3 בטאבלט, 2 בטלפון, ביחס 4:5', async () => {
     await tiles(desktop).first().waitFor()
-    assert.equal(await tiles(desktop).count(), 37)
+    assert.equal(await tiles(desktop).count(), 12 + 37)
+    assert.deepEqual(await desktop.locator('main h1, main h2').allTextContents(), ['גירושין', 'מילים גדולות', 'הכרטיסים המאוירים'])
     for (const [w, cols] of [[1440, 4], [820, 3], [390, 2]]) {
       await desktop.setViewportSize({ width: w, height: 900 })
       const boxes = await tiles(desktop).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
@@ -57,18 +58,37 @@ try {
       const b = desktop.getByRole('button', { name })
       await b.click()
       assert.ok((await b.textContent()).includes(String(n)))
-      await desktop.waitForFunction((k) => document.querySelectorAll('main li').length === k, n)
+      await desktop.waitForFunction((k) => document.querySelectorAll('[data-cards] li').length === k, n)
     }
   })
 
   await check('חיפוש', async () => {
     const s = desktop.getByRole('searchbox', { name: 'חיפוש כרטיסים' })
     await s.fill('שמפניה')
-    await desktop.waitForFunction(() => { const n = document.querySelectorAll('main li').length; return n > 0 && n < 10 })
+    await desktop.waitForFunction(() => { const n = document.querySelectorAll('main li').length; return n > 0 && n < 20 })
     await s.fill('קרוקודיל')
     await desktop.getByText('לא מצאנו').waitFor()
     await s.fill('')
+    await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 49)
+  })
+
+  await check('עמוד נפרד למילים גדולות, וסגירת כרטיס חוזרת אליו', async () => {
+    await desktop.getByRole('link', { name: 'לכל 37 הכרטיסים' }).click()
     await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 37)
+    assert.match(desktop.url(), /\/divorce-words\/$/)
+    assert.equal(await desktop.evaluate(() => scrollY), 0, 'העמוד החדש לא מתחיל מלמעלה')
+    await desktop.screenshot({ path: 'shots/words.png' })
+    const p = await open({ viewport: { width: 390, height: 844 } }, '/c/divorce-words-05/')
+    await ready(p)
+    await p.keyboard.press('Escape')
+    await p.getByRole('heading', { level: 1, name: 'מילים גדולות' }).waitFor()
+    await p.screenshot({ path: 'shots/words-mobile.png' })
+    await p.getByRole('link', { name: 'גירושין', exact: true }).first().click()
+    await p.getByRole('heading', { name: 'הכרטיסים המאוירים' }).waitFor()
+    await p.screenshot({ path: 'shots/home-mobile.png' })
+    await p.context().close()
+    await desktop.goBack()
+    await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 49)
   })
 
   await check('מועדפים נשמרים אחרי רענון', async () => {
@@ -84,7 +104,7 @@ try {
   await check('תפתיעו אותי, Escape וחזרה', async () => {
     await desktop.getByRole('button', { name: 'תפתיעו אותי' }).click()
     await ready(desktop)
-    assert.match(desktop.url(), /\/c\/divorce-\d\d\//)
+    assert.match(desktop.url(), /\/c\/divorce-(words-)?\d\d\//)
     await desktop.keyboard.press('Escape')
     await desktop.waitForFunction(() => !document.querySelector('[role=dialog]'))
     assert.match(desktop.url(), /favorites/)
@@ -134,7 +154,7 @@ try {
     assert.deepEqual(await ed.evaluate(async () => (await navigator.clipboard.read())[0].types), ['image/png'])
   })
 
-  await check('בכל 37 הכרטיסים הקדשה ארוכה נשארת בתוך האזור שלה', async () => {
+  await check('בכל הכרטיסים הקדשה ארוכה נשארת בתוך האזור שלה', async () => {
     const cards = JSON.parse(await readFile('public/cards/manifest.json', 'utf8'))
     const long = 'את יודעת שאני לא אומרת את זה הרבה, אבל הפעם זה מגיע לך: את חזקה, מצחיקה, ויש לך טעם מצוין בחברות. '.repeat(3).slice(0, 220)
     const areas = await loadAreas()
@@ -183,7 +203,7 @@ try {
     await m.getByRole('button', { name: 'יאללה, לשלוח!' }).tap()
     await m.getByText('יצא לדרך').waitFor()
     const [[name, type, size]] = await m.evaluate(() => window.shared)
-    assert.equal(name, 'in-your-face-divorce-04.png')
+    assert.equal(name, 'in-your-face-divorce-words-04.png')
     assert.equal(type, 'image/png')
     assert.ok(size > 200_000)
     const overflow = await m.evaluate(() => { const d = document.querySelector('[role=dialog]'); return d.scrollWidth - d.clientWidth })
