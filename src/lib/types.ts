@@ -91,6 +91,10 @@ export interface CategoryMeta {
   id: string
   title: string
   subtitle: string
+  /** מזהה הקטגוריה הראשית. קטגוריה עם parent מופיעה עם כותרת משלה בתוך העמוד שלה. */
+  parent?: string
+  /** כותרת לכרטיסים של הקטגוריה עצמה, כשיש לידם תת-קטגוריות. */
+  cardsTitle?: string
   order: number
   subcategories: Subcategory[]
 }

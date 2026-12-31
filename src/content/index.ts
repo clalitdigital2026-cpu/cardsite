@@ -14,6 +14,9 @@ export const categories: Category[] = Object.entries(metas)
 
 export const allCards: Card[] = categories.flatMap((c) => c.cards)
 
+/** מה שמופיע בניווט. השאר מופיעות בתוך הקטגוריה הראשית שלהן. */
+export const topCategories = categories.filter((c) => !c.parent)
+
 const byId = new Map(allCards.map((c) => [c.id, c]))
 export const getCard = (id: string) => byId.get(id)
 

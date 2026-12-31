@@ -37,9 +37,9 @@ const home = {
 await write('', home)
 await writeFile('dist/404.html', page({ path: '', ...home }))
 await write('favorites/', home)
-for (const c of new Set(cards.map((c) => c.category))) await write(`${c}/`, home)
+for (const c of new Set(cards.map((c) => c.category))) await write(`${c}/`, { ...home, image: `cards/og/${cards.find((x) => x.category === c).id}.jpg` })
 for (const c of cards)
   await write(`c/${c.id}/`, { title: `${c.text} | In Your Face`, description: home.description, image: `cards/og/${c.id}.jpg` })
 
 if (!SITE) console.warn('SITE_URL לא הוגדר: תצוגה מקדימה של קישורים לא תציג תמונה. ראו .env.example')
-console.log(`${cards.length + 3} pages written`)
+console.log(`${cards.length + 2 + new Set(cards.map((c) => c.category)).size} pages written`)

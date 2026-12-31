@@ -3,7 +3,7 @@ import { Design, H, W, loadFonts } from './engine'
 type Draw = (d: Design) => void
 const modules = import.meta.glob<Record<string, Draw>>('./*/*.ts', { eager: true })
 
-/** divorce/free.ts, d07 -> divorce-07 */
+/** divorce-words/free.ts, d07 -> divorce-words-07 */
 const designs = new Map<string, Draw>(
   Object.entries(modules).flatMap(([path, m]) =>
     Object.entries(m).map(([name, fn]) => [`${path.split('/')[1]}-${name.slice(1)}`, fn] as const),
