@@ -84,45 +84,11 @@ export class Shape {
     const [c, s] = [Math.cos(a), Math.sin(a)]
     return this.map((x, y) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c])
   }
-  scale(k: number, ky = k, cx = this.box.x + this.box.w / 2, cy = this.box.y + this.box.h / 2) {
-    return this.map((x, y) => [cx + (x - cx) * k, cy + (y - cy) * ky])
-  }
-  skew(k: number) { const b = this.box.y + this.box.h; return this.map((x, y) => [x - (y - b) * k, y]) }
-
-  /** מעטפת: top ו-bottom מחזירות y לפי u (0 משמאל, 1 מימין). כך אותיות ממלאות כל צורה. */
-  envelope(top: (u: number) => number, bottom: (u: number) => number, side?: (u: number, v: number) => number) {
-    const { x, y, w, h } = this.box
-    return this.map((px, py) => {
-      const u = (px - x) / w
-      const v = (py - y) / h
-      return [side ? side(u, v) : px, top(u) + (bottom(u) - top(u)) * v]
-    })
-  }
-  /** ארבע פינות: שמאל-עליון, ימין-עליון, ימין-תחתון, שמאל-תחתון. */
-  quad(a: Pt, b: Pt, c: Pt, d: Pt) {
-    const { x, y, w, h } = this.box
-    return this.map((px, py) => {
-      const u = (px - x) / w
-      const v = (py - y) / h
-      const m = (i: 0 | 1) => (1 - v) * ((1 - u) * a[i] + u * b[i]) + v * ((1 - u) * d[i] + u * c[i])
-      return [m(0), m(1)]
-    })
-  }
-  /** כיפוף לקשת. r0 הוא רדיוס קו הבסיס, from/to זוויות במעלות (0 למעלה, חיובי ימינה). */
-  arc(cx: number, cy: number, r0: number, from: number, to: number, height = this.box.h) {
-    const { x, y, w, h } = this.box
-    return this.map((px, py) => {
-      const a = ((from + (to - from) * ((px - x) / w)) * Math.PI) / 180
-      const r = r0 + ((y + h - py) / h) * height
-      return [cx + r * Math.sin(a), cy - r * Math.cos(a)]
-    })
-  }
   each(fn: (g: Shape, i: number, n: number) => Shape) {
     const n = this.glyphs.length
     return new Shape(this.glyphs.flatMap((g, i) => fn(new Shape([g], glyphBox(g, this.box)), i, n).glyphs), this.box)
   }
   glyph(i: number) { return new Shape([this.glyphs[i]], glyphBox(this.glyphs[i], this.box)) }
-  plus(...o: Shape[]) { return new Shape([this, ...o].flatMap((s) => s.glyphs), this.box) }
   get path() {
     const p = new Path2D()
     for (const g of this.glyphs) for (const c of g) {
@@ -194,12 +160,6 @@ export class Design {
     this.g.roundRect(x, y, w, h, r)
     this.g.fill()
   }
-  circle(x: number, y: number, r: number, c: Fill) {
-    this.g.fillStyle = c
-    this.g.beginPath()
-    this.g.arc(x, y, r, 0, Math.PI * 2)
-    this.g.fill()
-  }
   poly(pts: Pt[], c: Fill) { this.fill(poly(pts), c) }
   svg(d: string, c: Fill, x = 0, y = 0, k = 1, rot = 0) {
     this.at(x, y, rot, () => {
@@ -207,17 +167,6 @@ export class Design {
       this.g.fillStyle = c
       this.g.fill(new Path2D(d))
     })
-  }
-  line(d: string, c: Fill, w: number, dash: number[] = [], cap: CanvasLineCap = 'round') {
-    const { g } = this
-    g.save()
-    g.strokeStyle = c
-    g.lineWidth = w
-    g.lineCap = cap
-    g.lineJoin = 'round'
-    g.setLineDash(dash)
-    g.stroke(new Path2D(d))
-    g.restore()
   }
   at(x: number, y: number, rot: number, fn: () => void) {
     this.g.save()
@@ -234,63 +183,12 @@ export class Design {
     g.lineJoin = 'round'
     g.stroke(s.path)
   }
-  /** הבלטה: גורר את הצורה לאורך וקטור. outline מעבה אותה כדי שתיראה כמו גוש. */
-  extrude(s: Shape, dx: number, dy: number, c: Fill, outline = 0) {
-    const { g } = this
-    const p = s.path
-    const n = Math.ceil(Math.hypot(dx, dy) / 1.5)
-    g.fillStyle = c
-    g.strokeStyle = c
-    g.lineWidth = outline
-    g.lineJoin = 'round'
-    for (let i = n; i >= 0; i--) {
-      g.save()
-      g.translate((dx * i) / n, (dy * i) / n)
-      g.fill(p)
-      if (outline) g.stroke(p)
-      g.restore()
-    }
-  }
   /** מצייר בתוך הצורה בלבד. */
   inside(s: Shape | Path2D, fn: () => void) {
     this.g.save()
     this.g.clip(s instanceof Shape ? s.path : s)
     fn()
     this.g.restore()
-  }
-  rays(cx: number, cy: number, n: number, c: Fill, r = 1800, spin = 0) {
-    this.g.fillStyle = c
-    for (let i = 0; i < n; i++) {
-      const a = ((i * 2) / (n * 2)) * Math.PI * 2 + spin
-      const b = a + Math.PI / n
-      this.g.beginPath()
-      this.g.moveTo(cx, cy)
-      this.g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a))
-      this.g.lineTo(cx + r * Math.cos(b), cy + r * Math.sin(b))
-      this.g.fill()
-    }
-  }
-  stripes(c: Fill, w: number, gap: number, deg: number) {
-    this.at(W / 2, H / 2, deg, () => {
-      this.g.fillStyle = c
-      for (let x = -1400; x < 1400; x += w + gap) this.g.fillRect(x, -1400, w, 2800)
-    })
-  }
-  dots(c: Fill, r: number, gap: number, box: Box = { x: 0, y: 0, w: W, h: H }, size?: (x: number, y: number) => number) {
-    let row = 0
-    for (let y = box.y; y <= box.y + box.h; y += gap * 0.87, row++)
-      for (let x = box.x + (row % 2 ? gap / 2 : 0); x <= box.x + box.w; x += gap) {
-        const k = size ? size(x, y) : 1
-        if (k > 0) this.circle(x, y, r * k, c)
-      }
-  }
-  checks(a: Fill, size: number, box: Box = { x: 0, y: 0, w: W, h: H }) {
-    this.g.fillStyle = a
-    for (let j = 0; j * size < box.h; j++)
-      for (let i = j % 2; i * size < box.w; i += 2) this.g.fillRect(box.x + i * size, box.y + j * size, size, size)
-  }
-  burst(cx: number, cy: number, r: number, n: number, depth: number, c: Fill, spin = 0) {
-    this.fill(star(cx, cy, r, n, depth, spin), c)
   }
 }
 
@@ -299,13 +197,6 @@ export const poly = (pts: Pt[]) => {
   const x = Math.min(...xs), y = Math.min(...ys)
   return new Shape([[pts]], { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y })
 }
-export const star = (cx: number, cy: number, r: number, n: number, depth: number, spin = 0) =>
-  poly(Array.from({ length: n * 2 }, (_, i): Pt => {
-    const a = (i / n) * Math.PI + spin
-    const k = i % 2 ? r * (1 - depth) : r
-    return [cx + k * Math.cos(a), cy + k * Math.sin(a)]
-  }))
-
 /** מספרים אקראיים קבועים, כדי שכל הרצה תיתן אותה תמונה. */
 export function rng(seed: number) {
   return () => {
@@ -313,4 +204,61 @@ export function rng(seed: number) {
     return (seed - 1) / 2147483646
   }
 }
-export const HEART = 'M0 30C-60 -15 -50 -60 -20 -60C-8 -60 0 -50 0 -42C0 -50 8 -60 20 -60C50 -60 60 -15 0 30Z'
+
+/** שכבת דיו ברזולוציה כפולה. ממיסים בה אותיות כדי שיהיו עגולות ושמנות כמו בשנות השבעים. */
+export class Ink {
+  constructor(public c: HTMLCanvasElement, public box: Box) {}
+
+  /** grow מעבה את האות, soft מעגל את הפינות וממלא את הזוויות הפנימיות. slim מפחית עובי לאות מסוימת. */
+  static melt(s: Shape, grow: number, soft: number, slim: (i: number) => number = () => 1) {
+    const pts = s.glyphs.flat(2)
+    const xs = pts.map((p) => p[0])
+    const ys = pts.map((p) => p[1])
+    const pad = Math.ceil(grow + soft * 3 + 30)
+    const x = Math.floor(Math.min(...xs)) - pad
+    const y = Math.floor(Math.min(...ys)) - pad
+    const box = { x, y, w: Math.ceil(Math.max(...xs)) + pad - x, h: Math.ceil(Math.max(...ys)) + pad - y }
+    const [c, g] = layer(box)
+    const [m, mg] = layer(box)
+    g.scale(2, 2)
+    g.translate(-x, -y)
+    g.lineJoin = 'round'
+    s.glyphs.forEach((_, i) => {
+      const p = s.glyph(i).path
+      g.fill(p)
+      g.lineWidth = grow * slim(i)
+      if (g.lineWidth && grow > 0) g.stroke(p)
+    })
+    mg.filter = `blur(${soft * 2}px)`
+    mg.drawImage(c, 0, 0)
+    const img = mg.getImageData(0, 0, m.width, m.height)
+    const k = soft * 2 * 1.7
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = (img.data[i] - 128) * k + 128
+    mg.putImageData(img, 0, 0)
+    return new Ink(m, box)
+  }
+  /** מעבה את השכבה ב-r פיקסלים לכל כיוון (עד 25). */
+  swell(r: number) {
+    const [c, g] = layer(this.box)
+    const n = Math.max(24, Math.ceil(r * 4))
+    for (const k of r > 10 ? [0.5, 1] : [1])
+      for (let i = 0; i < n; i++) g.drawImage(this.c, 2 * r * k * Math.cos((i / n) * 2 * Math.PI), 2 * r * k * Math.sin((i / n) * 2 * Math.PI))
+    g.drawImage(this.c, 0, 0)
+    return new Ink(c, this.box)
+  }
+  draw(d: Design, color: Fill) {
+    const [c, g] = layer(this.box)
+    g.drawImage(this.c, 0, 0)
+    g.globalCompositeOperation = 'source-in'
+    g.fillStyle = color
+    g.fillRect(0, 0, c.width, c.height)
+    d.g.imageSmoothingQuality = 'high'
+    d.g.drawImage(c, this.box.x, this.box.y, this.box.w, this.box.h)
+  }
+}
+function layer(b: Box): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas')
+  c.width = b.w * 2
+  c.height = b.h * 2
+  return [c, c.getContext('2d', { willReadFrequently: true })!]
+}
