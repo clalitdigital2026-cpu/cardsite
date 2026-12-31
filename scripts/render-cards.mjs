@@ -1,4 +1,4 @@
-// מרנדר את תמונות הגלריה ותמונות השיתוף מתוך אותו קוד שמצייר את הכרטיסים באתר.
+// מצייר את העיצובים מתוך design/ ואז מרנדר את תמונות הגלריה ותמונות השיתוף מתוך אותו קוד שמצייר את הכרטיסים באתר.
 // שימוש: npm run cards            (כל הכרטיסים)
 //        npm run cards -- divorce-07  (כרטיסים מסוימים)
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
@@ -9,7 +9,7 @@ import { createServer } from 'vite'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const only = process.argv.slice(2)
 const out = 'public/cards'
-for (const d of ['thumbs', 'og']) await mkdir(`${out}/${d}`, { recursive: true })
+for (const d of ['art', 'thumbs', 'og']) await mkdir(`${out}/${d}`, { recursive: true })
 
 const server = await createServer({ server: { port: 5199 }, logLevel: 'error' })
 await server.listen()
@@ -20,8 +20,14 @@ try {
   await page.goto('http://localhost:5199/render.html')
   await page.waitForFunction(() => window.renderCard)
   const cards = await page.evaluate(() => window.cards.map((c) => ({ id: c.id, text: c.originalText, alt: c.alt, category: c.category })))
-  for (const { id } of cards) {
+  for (const { id, text } of cards) {
     if (only.length && !only.includes(id)) continue
+    // כרטיס בלי פונקציה ב-design/ משתמש בתמונה שכבר נמצאת ב-art/.
+    const art = await page.evaluate((i) => window.drawDesign(i), id)
+    if (art) {
+      if (art.text !== text) throw new Error(`${id}: העיצוב כתב "${art.text}" במקום "${text}"`)
+      await sharp(Buffer.from(art.url.split(',')[1], 'base64')).webp({ quality: 92, smartSubsample: true }).toFile(`${out}/art/${id}.webp`)
+    }
     const url = await page.evaluate((i) => window.renderCard(i), id)
     const png = Buffer.from(url.split(',')[1], 'base64')
     await Promise.all([
