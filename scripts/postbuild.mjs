@@ -1,6 +1,6 @@
 // דף HTML לכל כרטיס, כדי שקישור לכרטיס ייפתח ישירות בכל אחסון סטטי
 // ויציג את הכרטיס הנכון בתצוגה המקדימה של וואטסאפ ופייסבוק.
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 
 const SITE = (process.env.SITE_URL ?? '').replace(/\/$/, '')
 const BASE = process.env.BASE_PATH ?? '/'
@@ -37,9 +37,17 @@ const home = {
 await write('', home)
 await writeFile('dist/404.html', page({ path: '', ...home }))
 await write('favorites/', home)
-for (const c of new Set(cards.map((c) => c.category))) await write(`${c}/`, { ...home, image: `cards/og/${cards.find((x) => x.category === c).id}.jpg` })
+// עמוד לכל סגנון, ולכל קטגוריה ראשית עם התמונה של הסגנון הראשון שלה.
+const metas = await Promise.all(
+  (await readdir('src/content/categories')).map(async (d) => JSON.parse(await readFile(`src/content/categories/${d}/category.json`, 'utf8'))),
+)
+const pages = metas.flatMap((m) => {
+  const first = cards.find((c) => c.category === m.id) ?? cards.find((c) => metas.find((x) => x.id === c.category)?.parent === m.id)
+  return first ? [[m.id, first.id]] : []
+})
+for (const [id, card] of pages) await write(`${id}/`, { ...home, image: `cards/og/${card}.jpg` })
 for (const c of cards)
   await write(`c/${c.id}/`, { title: `${c.text} | In Your Face`, description: home.description, image: `cards/og/${c.id}.jpg` })
 
 if (!SITE) console.warn('SITE_URL לא הוגדר: תצוגה מקדימה של קישורים לא תציג תמונה. ראו .env.example')
-console.log(`${cards.length + 2 + new Set(cards.map((c) => c.category)).size} pages written`)
+console.log(`${cards.length + 2 + pages.length} pages written`)

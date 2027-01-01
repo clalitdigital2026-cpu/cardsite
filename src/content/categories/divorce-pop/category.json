@@ -1,0 +1,13 @@
+{
+  "id": "divorce-pop",
+  "parent": "divorce",
+  "title": "פרצופים",
+  "subtitle": "הבעה קפואה, אביזר מוגזם ואמת אחת.",
+  "order": 1,
+  "subcategories": [
+    { "id": "free", "title": "מזל טוב, השתחררת" },
+    { "id": "honest", "title": "בינינו, אף פעם לא עפתי עליו" },
+    { "id": "after", "title": "החיים שאחרי" },
+    { "id": "wine", "title": "אני אביא יין" }
+  ]
+}

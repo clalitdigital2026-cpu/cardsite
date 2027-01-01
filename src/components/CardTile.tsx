@@ -40,7 +40,7 @@ export function CardTile({ card, index }: { card: Card; index: number }) {
             זה הכרטיס שלי
           </span>
         </a>
-        <HeartButton id={card.id} className="tile-heart absolute bottom-2 left-2 max-sm:bottom-1.5 max-sm:left-1.5 max-sm:size-8 max-sm:[&_svg]:size-4 before:absolute before:-inset-1.5 lg:bottom-3.5 lg:left-3.5" />
+        <HeartButton id={card.id} className="tile-heart absolute top-2 left-2 max-sm:top-1.5 max-sm:left-1.5 max-sm:size-8 max-sm:[&_svg]:size-4 before:absolute before:-inset-1.5 lg:top-3.5 lg:left-3.5" />
       </div>
     </motion.li>
   )

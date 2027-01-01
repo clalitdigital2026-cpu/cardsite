@@ -1,0 +1,13 @@
+{
+  "id": "divorce-art",
+  "parent": "divorce",
+  "title": "מאוירים",
+  "subtitle": "ציור אחד, אמת אחת.",
+  "order": 3,
+  "subcategories": [
+    { "id": "free", "title": "מזל טוב, השתחררת" },
+    { "id": "honest", "title": "בינינו, אף פעם לא עפתי עליו" },
+    { "id": "after", "title": "החיים שאחרי" },
+    { "id": "wine", "title": "אני אביא יין" }
+  ]
+}

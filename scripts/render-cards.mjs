@@ -27,6 +27,8 @@ try {
     if (art) {
       if (art.text !== text) throw new Error(`${id}: העיצוב כתב "${art.text}" במקום "${text}"`)
       await sharp(Buffer.from(art.url.split(',')[1], 'base64')).webp({ quality: 92, smartSubsample: true }).toFile(`${out}/art/${id}.webp`)
+      // שרת הפיתוח מגלה קובץ חדש ב-public רק אחרי רגע.
+      await page.waitForFunction(async (i) => (await fetch(`/cards/art/${i}.webp`)).headers.get('content-type')?.startsWith('image/'), id)
     }
     const url = await page.evaluate((i) => window.renderCard(i), id)
     const png = Buffer.from(url.split(',')[1], 'base64')

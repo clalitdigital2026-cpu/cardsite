@@ -9,13 +9,23 @@ const decks = import.meta.glob<Card[]>('./categories/*/cards.ts', { eager: true,
 
 export const categories: Category[] = Object.entries(metas)
   .map(([path, meta]) => ({ ...meta, cards: decks[path.replace('category.json', 'cards.ts')] ?? [] }))
-  .filter((c) => c.cards.length > 0)
+  .filter((c, _, all) => c.cards.length > 0 || all.some((s) => s.parent === c.id && s.cards.length > 0))
   .sort((a, b) => a.order - b.order)
 
 export const allCards: Card[] = categories.flatMap((c) => c.cards)
 
-/** מה שמופיע בניווט. השאר מופיעות בתוך הקטגוריה הראשית שלהן. */
+/** הסרגל הראשון. השאר הן סגנונות עיצוב של הקטגוריה הראשית שלהן, בסרגל השני. */
 export const topCategories = categories.filter((c) => !c.parent)
+
+/** סגנונות העיצוב של קטגוריה, לפי הסדר. קטגוריה עם כרטיסים משלה ובלי סגנונות לא צריכה סרגל שני. */
+export const stylesOf = (id: string) => categories.filter((c) => c.parent === id)
+
+/** כתובת של קטגוריה ראשית פותחת את הסגנון הראשון שלה. כתובת של סגנון פותחת אותו. */
+export function resolveCategory(id?: string) {
+  const c = categories.find((x) => x.id === id) ?? topCategories[0]
+  const top = categories.find((x) => x.id === c.parent) ?? c
+  return { top, shown: c.cards.length ? c : stylesOf(c.id)[0] }
+}
 
 const byId = new Map(allCards.map((c) => [c.id, c]))
 export const getCard = (id: string) => byId.get(id)
@@ -28,7 +38,7 @@ const index = new Map(
     cat.cards.map((c) => [
       c.id,
       normalize(
-        [c.originalText, c.alt, ...c.tags, cat.title, cat.subcategories.find((s) => s.id === c.subcategory)?.title].join(' '),
+        [c.originalText, c.alt, ...c.tags, cat.title, categories.find((p) => p.id === cat.parent)?.title, cat.subcategories.find((s) => s.id === c.subcategory)?.title].join(' '),
       ),
     ]),
   ),

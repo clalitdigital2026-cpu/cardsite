@@ -23,7 +23,7 @@ const open = async (opts, path = '/') => {
   await page.goto(URL_ + path)
   return page
 }
-const tiles = (p) => p.locator('main li')
+const tiles = (p) => p.locator('main li:has(img)')
 const ready = (p) => p.locator('canvas[data-ready=true]').waitFor()
 const raw = (buf) => sharp(buf).removeAlpha().raw().toBuffer()
 const canvasPng = async (p) =>
@@ -35,60 +35,72 @@ const save = async (p) => {
 
 try {
   const desktop = await open({ viewport: { width: 1440, height: 900 } })
-  await check('12 כרטיסים טיפוגרפיים ו-37 מאוירים, 4 בשורה במחשב, 3 בטאבלט, 2 בטלפון, ביחס 4:5', async () => {
+  const count = (p, n) => p.waitForFunction((k) => document.querySelectorAll('main li:has(img)').length === k, n)
+  const bar = (p, name) => p.getByRole('navigation', { name })
+  await check('שני סרגלים: קטגוריה וסגנון, 37 כרטיסים, 4 בשורה במחשב, 3 בטאבלט, 2 בטלפון, ביחס 4:5', async () => {
     await tiles(desktop).first().waitFor()
-    assert.equal(await tiles(desktop).count(), 12 + 37)
-    assert.deepEqual(await desktop.locator('main h1, main h2').allTextContents(), ['גירושין', 'מילים גדולות', 'הכרטיסים המאוירים'])
-    for (const [w, cols] of [[1440, 4], [820, 3], [390, 2]]) {
+    await count(desktop, 37)
+    assert.deepEqual(await bar(desktop, 'קטגוריה').getByRole('link').allTextContents(), ['גירושין'])
+    assert.deepEqual(await bar(desktop, 'סגנון עיצוב').getByRole('link').allTextContents(), ['פרצופים', 'מילים גדולות', 'מאוירים'])
+    for (const [w, cols] of [[1440, 4], [820, 3], [390, 2], [320, 2]]) {
       await desktop.setViewportSize({ width: w, height: 900 })
       const boxes = await tiles(desktop).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
       assert.equal(boxes.filter((t) => Math.abs(t - boxes[0]) < 2).length, cols, `רוחב ${w}`)
       const overflow = await desktop.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       assert.ok(overflow <= 0, `גלישה לרוחב ב-${w}`)
     }
-    const r = await desktop.locator('main li img').first().evaluate((i) => i.clientWidth / i.clientHeight)
+    // בטלפון כל הסגנונות נראים בלי לגלול את הסרגל.
+    await desktop.setViewportSize({ width: 390, height: 844 })
+    const clipped = await bar(desktop, 'סגנון עיצוב').locator('ul').evaluate((u) => u.scrollWidth - u.clientWidth)
+    assert.ok(clipped <= 0, 'הסרגל השני נחתך ב-390')
+    const r = await desktop.locator('main li:has(img) img').first().evaluate((i) => i.clientWidth / i.clientHeight)
     assert.ok(Math.abs(r - 0.8) < 0.01)
     await desktop.setViewportSize({ width: 1440, height: 900 })
     await desktop.waitForTimeout(500)
     await desktop.screenshot({ path: 'shots/desktop.png' })
   })
 
-  await check('פילטרים', async () => {
-    for (const [name, n] of [['מזל טוב, השתחררת', 10], ['בינינו, אף פעם', 10], ['החיים שאחרי', 9], ['אני אביא יין', 8], ['הכול', 37]]) {
-      const b = desktop.getByRole('button', { name })
-      await b.click()
-      assert.ok((await b.textContent()).includes(String(n)))
-      await desktop.waitForFunction((k) => document.querySelectorAll('[data-cards] li').length === k, n)
+  await check('החלפת סגנון מציגה רק אותו, והנושא נשמר', async () => {
+    const topic = desktop.getByRole('combobox', { name: 'נושא' })
+    for (const [name, n] of [['מזל טוב, השתחררת', 10], ['בינינו, אף פעם לא עפתי עליו', 10], ['החיים שאחרי', 9], ['אני אביא יין', 8]]) {
+      await topic.selectOption({ label: name })
+      await count(desktop, n)
     }
+    for (const [name, id] of [['מילים גדולות', 'divorce-words'], ['מאוירים', 'divorce-art'], ['פרצופים', 'divorce-pop']]) {
+      await bar(desktop, 'סגנון עיצוב').getByRole('link', { name }).click()
+      await desktop.locator(`[data-cards="${id}"]`).waitFor()
+      await count(desktop, 8)
+      assert.match(desktop.url(), new RegExp(`/${id}/$`))
+      assert.equal(await bar(desktop, 'סגנון עיצוב').locator('[aria-current=page]').textContent(), name)
+    }
+    await topic.selectOption('')
+    await count(desktop, 37)
   })
 
   await check('חיפוש', async () => {
     const s = desktop.getByRole('searchbox', { name: 'חיפוש כרטיסים' })
     await s.fill('שמפניה')
-    await desktop.waitForFunction(() => { const n = document.querySelectorAll('main li').length; return n > 0 && n < 20 })
+    await desktop.waitForFunction(() => { const n = document.querySelectorAll('main li:has(img)').length; return n > 0 && n < 30 })
     await s.fill('קרוקודיל')
     await desktop.getByText('לא מצאנו').waitFor()
-    await s.fill('')
-    await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 49)
+    await bar(desktop, 'קטגוריה').getByRole('link', { name: 'גירושין' }).click()
+    await count(desktop, 37)
+    assert.equal(await s.inputValue(), '')
   })
 
-  await check('עמוד נפרד למילים גדולות, וסגירת כרטיס חוזרת אליו', async () => {
-    await desktop.getByRole('link', { name: 'לכל 37 הכרטיסים' }).click()
-    await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 37)
-    assert.match(desktop.url(), /\/divorce-words\/$/)
-    assert.equal(await desktop.evaluate(() => scrollY), 0, 'העמוד החדש לא מתחיל מלמעלה')
-    await desktop.screenshot({ path: 'shots/words.png' })
-    const p = await open({ viewport: { width: 390, height: 844 } }, '/c/divorce-words-05/')
-    await ready(p)
-    await p.keyboard.press('Escape')
-    await p.getByRole('heading', { level: 1, name: 'מילים גדולות' }).waitFor()
-    await p.screenshot({ path: 'shots/words-mobile.png' })
-    await p.getByRole('link', { name: 'גירושין', exact: true }).first().click()
-    await p.getByRole('heading', { name: 'הכרטיסים המאוירים' }).waitFor()
-    await p.screenshot({ path: 'shots/home-mobile.png' })
-    await p.context().close()
-    await desktop.goBack()
-    await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 49)
+  await check('קישורים ישנים נפתחים, וסגירת כרטיס חוזרת לסגנון שלו', async () => {
+    for (const [path, style] of [['/divorce/', 'פרצופים'], ['/divorce-words/', 'מילים גדולות'], ['/c/divorce-words-05/', 'מילים גדולות'], ['/c/divorce-07/', 'מאוירים']]) {
+      const p = await open({ viewport: { width: 390, height: 844 } }, path)
+      if (path.startsWith('/c/')) {
+        await ready(p)
+        await p.keyboard.press('Escape')
+      }
+      await p.getByRole('heading', { level: 1, name: `גירושין, ${style}` }).waitFor()
+      await count(p, 37)
+      await p.waitForTimeout(600)
+      await p.screenshot({ path: `shots/bars-${path.replace(/\W+/g, '')}.png` })
+      await p.context().close()
+    }
   })
 
   await check('מועדפים נשמרים אחרי רענון', async () => {
@@ -98,13 +110,13 @@ try {
     await tiles(desktop).nth(2).getByRole('button').click()
     await desktop.reload()
     await desktop.getByRole('link', { name: 'כרטיסים שאהבתי, 1' }).click()
-    await desktop.waitForFunction(() => document.querySelectorAll('main li').length === 1)
+    await desktop.waitForFunction(() => document.querySelectorAll('main li:has(img)').length === 1)
   })
 
   await check('תפתיעו אותי, Escape וחזרה', async () => {
     await desktop.getByRole('button', { name: 'תפתיעו אותי' }).click()
     await ready(desktop)
-    assert.match(desktop.url(), /\/c\/divorce-(words-)?\d\d\//)
+    assert.match(desktop.url(), /\/c\/divorce-(pop-|words-)?\d\d\//)
     await desktop.keyboard.press('Escape')
     await desktop.waitForFunction(() => !document.querySelector('[role=dialog]'))
     assert.match(desktop.url(), /favorites/)
@@ -203,7 +215,7 @@ try {
     await m.getByRole('button', { name: 'יאללה, לשלוח!' }).tap()
     await m.getByText('יצא לדרך').waitFor()
     const [[name, type, size]] = await m.evaluate(() => window.shared)
-    assert.equal(name, 'in-your-face-divorce-words-04.png')
+    assert.equal(name, 'in-your-face-divorce-pop-04.png')
     assert.equal(type, 'image/png')
     assert.ok(size > 200_000)
     const overflow = await m.evaluate(() => { const d = document.querySelector('[role=dialog]'); return d.scrollWidth - d.clientWidth })
