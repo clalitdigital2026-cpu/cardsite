@@ -44,11 +44,11 @@ const BRIEF = `מזל טוב! מעכשיו הוא בעיה של מישהי אח�
 
 // design/<קטגוריה>/*.ts, פונקציה dNN לכל כרטיס
 const designs = readdirSync('design', { withFileTypes: true })
-  .filter((d) => d.isDirectory() && d.name !== 'fonts')
+  .filter((d) => d.isDirectory() && !['fonts', 'photos'].includes(d.name))
   .flatMap((d) => readdirSync(`design/${d.name}`).flatMap((f) =>
     [...readFileSync(`design/${d.name}/${f}`, 'utf8').matchAll(/export function (d\d+)/g)].map((m) => `${d.name}:${m[1]}`)))
 
-const sets = ['divorce', 'divorce-words'].map((id) => categories.find((c) => c.id === id)!)
+const sets = ['divorce', 'divorce-pop', 'divorce-words'].map((id) => categories.find((c) => c.id === id)!)
 
 test.each(sets.map((s) => [s.id, s] as const))('%s: כל 37 המשפטים קיימים, מדויקים ולפי הסדר', (_, s) => {
   expect(s.cards.map((c) => c.originalText)).toEqual(BRIEF)
@@ -86,6 +86,6 @@ test('כל parent מצביע על קטגוריה ראשית קיימת', () => {
 test('חיפוש לפי טקסט, תגית וגרשיים', () => {
   expect(searchCards('יין').map((c) => c.id)).toContain('divorce-37')
   expect(searchCards('שמפניה').map((c) => c.id)).toContain('divorce-07')
-  expect(searchCards('בסדר מה שתגיד').map((c) => c.id)).toEqual(['divorce-10', 'divorce-words-10'])
+  expect(searchCards('בסדר מה שתגיד').map((c) => c.id)).toEqual(['divorce-10', 'divorce-pop-10', 'divorce-words-10'])
   expect(searchCards('קרוקודיל')).toEqual([])
 })

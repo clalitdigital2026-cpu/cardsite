@@ -10,6 +10,13 @@ const designs = new Map<string, Draw>(
   ),
 )
 
+/** photos/divorce-pop/01.webp -> divorce-pop-01. תמונת הבסיס שעליה יושבות האותיות, אם יש. */
+const photos = new Map(
+  Object.entries(import.meta.glob<string>('./photos/*/*.webp', { eager: true, query: '?url', import: 'default' })).map(
+    ([path, url]) => [path.replace(/.*\/(.*)\/(.*)\.webp/, '$1-$2'), url] as const,
+  ),
+)
+
 let ready: Promise<void> | undefined
 
 /** מצייר את העיצוב של הכרטיס, בלי הקדשה ובלי לוגו. מחזיר גם את הטקסט שנכתב בפועל. */
@@ -21,6 +28,13 @@ export async function drawDesign(id: string) {
   canvas.width = W
   canvas.height = H
   const d = new Design(canvas.getContext('2d')!)
+  const photo = photos.get(id)
+  if (photo) {
+    const img = new Image()
+    img.src = photo
+    await img.decode()
+    d.g.drawImage(img, 0, 0, W, H)
+  }
   fn(d)
   return { url: canvas.toDataURL('image/png'), text: d.said.join(' ') }
 }
