@@ -9,7 +9,7 @@ type Draft = Omit<Card, 'id' | 'category' | 'image'>
 
 const card = (n: number, subcategory: string, draft: Omit<Draft, 'subcategory'>): Card => {
   const id = `divorce-${String(n).padStart(2, '0')}`
-  return { id, category: 'divorce', image: `${id}.webp`, subcategory, ...draft }
+  return { id, category: 'divorce-art', image: `${id}.webp`, subcategory, ...draft }
 }
 
 const cards: Card[] = [

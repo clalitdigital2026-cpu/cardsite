@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { allCards, categories, searchCards, topCategories } from '../src/content'
+import { allCards, categories, resolveCategory, searchCards, stylesOf, topCategories } from '../src/content'
 import { CARD_H, CARD_W } from '../src/lib/types'
 
 // המשפטים כפי שנמסרו בבריף. לא משנים כאן כדי לגרום לבדיקה לעבור.
@@ -48,7 +48,7 @@ const designs = readdirSync('design', { withFileTypes: true })
   .flatMap((d) => readdirSync(`design/${d.name}`).flatMap((f) =>
     [...readFileSync(`design/${d.name}/${f}`, 'utf8').matchAll(/export function (d\d+)/g)].map((m) => `${d.name}:${m[1]}`)))
 
-const sets = ['divorce', 'divorce-pop', 'divorce-words'].map((id) => categories.find((c) => c.id === id)!)
+const sets = ['divorce-pop', 'divorce-words', 'divorce-art'].map((id) => categories.find((c) => c.id === id)!)
 
 test.each(sets.map((s) => [s.id, s] as const))('%s: כל 37 המשפטים קיימים, מדויקים ולפי הסדר', (_, s) => {
   expect(s.cards.map((c) => c.originalText)).toEqual(BRIEF)
@@ -79,6 +79,12 @@ test.each(allCards.map((c) => [c.id, c] as const))('%s: הטקסט המעוצב,
   expect(new Set(a.colors).size).toBe(a.colors.length)
 })
 
+test('כתובות ישנות וחדשות נפתחות על הסגנון הנכון', () => {
+  expect(stylesOf('divorce').map((s) => s.id)).toEqual(['divorce-pop', 'divorce-words', 'divorce-art'])
+  for (const [url, shown] of [[undefined, 'divorce-pop'], ['divorce', 'divorce-pop'], ['divorce-words', 'divorce-words'], ['divorce-art', 'divorce-art']])
+    expect(resolveCategory(url)).toMatchObject({ top: { id: 'divorce' }, shown: { id: shown } })
+})
+
 test('כל parent מצביע על קטגוריה ראשית קיימת', () => {
   for (const c of categories) if (c.parent) expect(topCategories.map((t) => t.id)).toContain(c.parent)
 })
@@ -86,6 +92,6 @@ test('כל parent מצביע על קטגוריה ראשית קיימת', () => {
 test('חיפוש לפי טקסט, תגית וגרשיים', () => {
   expect(searchCards('יין').map((c) => c.id)).toContain('divorce-37')
   expect(searchCards('שמפניה').map((c) => c.id)).toContain('divorce-07')
-  expect(searchCards('בסדר מה שתגיד').map((c) => c.id)).toEqual(['divorce-10', 'divorce-pop-10', 'divorce-words-10'])
+  expect(searchCards('בסדר מה שתגיד').map((c) => c.id)).toEqual(['divorce-pop-10', 'divorce-words-10', 'divorce-10'])
   expect(searchCards('קרוקודיל')).toEqual([])
 })

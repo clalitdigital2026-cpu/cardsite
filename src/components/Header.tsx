@@ -1,6 +1,5 @@
 import { Heart, Search, Shuffle, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { topCategories } from '../content'
 import { useFavorites } from '../lib/favorites'
 import { linkProps } from '../lib/router'
 import { Logo } from './Logo'
@@ -9,14 +8,13 @@ interface Props {
   query: string
   onQuery: (q: string) => void
   onSurprise: () => void
-  activeCategory?: string
   favoritesActive: boolean
   blinkKey?: string
 }
 
 const iconBtn = 'relative grid h-11 min-w-11 place-items-center rounded-full transition-colors hover:bg-neutral-100'
 
-export function Header({ query, onQuery, onSurprise, activeCategory, favoritesActive, blinkKey }: Props) {
+export function Header({ query, onQuery, onSurprise, favoritesActive, blinkKey }: Props) {
   const favorites = useFavorites()
   const [open, setOpen] = useState(false)
   const mobileInput = useRef<HTMLInputElement>(null)
@@ -65,12 +63,6 @@ export function Header({ query, onQuery, onSurprise, activeCategory, favoritesAc
           <Logo blinkKey={blinkKey} className="h-11 w-auto overflow-visible lg:h-[52px]" />
         </a>
 
-        <nav aria-label="קטגוריות" className="hidden gap-6 lg:flex">
-          {topCategories.map((c) => (
-            <CategoryLink key={c.id} id={c.id} title={c.title} active={c.id === activeCategory} />
-          ))}
-        </nav>
-
         <div className="hidden max-w-md flex-1 lg:mx-auto lg:block">{field(false)}</div>
 
         <div className="mr-auto flex items-center lg:mr-0 lg:gap-2">
@@ -102,27 +94,6 @@ export function Header({ query, onQuery, onSurprise, activeCategory, favoritesAc
         </div>
       </div>
       {open && <div className="px-4 pb-3 sm:px-6 lg:hidden">{field(true)}</div>}
-      {topCategories.length > 1 && (
-        <nav aria-label="קטגוריות" className="no-scrollbar flex gap-5 overflow-x-auto px-4 sm:px-6 lg:hidden">
-          {topCategories.map((c) => (
-            <CategoryLink key={c.id} id={c.id} title={c.title} active={c.id === activeCategory} />
-          ))}
-        </nav>
-      )}
     </header>
-  )
-}
-
-function CategoryLink({ id, title, active }: { id: string; title: string; active: boolean }) {
-  return (
-    <a
-      {...linkProps({ name: 'category', id })}
-      aria-current={active ? 'page' : undefined}
-      className={`border-b-2 py-2 text-[15px] whitespace-nowrap transition-colors ${
-        active ? 'border-ink font-semibold' : 'border-transparent text-mute hover:text-ink'
-      }`}
-    >
-      {title}
-    </a>
   )
 }

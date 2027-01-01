@@ -1,10 +1,11 @@
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CategoryBar } from './components/CategoryBar'
 import { CategoryPage } from './components/CategoryPage'
 import { Editor } from './components/Editor'
 import { Gallery } from './components/Gallery'
 import { Header } from './components/Header'
-import { allCards, categories, topCategories, getCard, searchCards } from './content'
+import { allCards, categories, getCard, resolveCategory, searchCards } from './content'
 import { useFavorites } from './lib/favorites'
 import { goBack, linkProps, navigate, useRoute } from './lib/router'
 import type { Card } from './lib/types'
@@ -28,18 +29,15 @@ export function App() {
   const missing =
     (route.name === 'card' && !card) ||
     (route.name === 'category' && !!route.id && !categories.some((c) => c.id === route.id))
-  const category =
-    background.name === 'category'
-      ? (categories.find((c) => c.id === background.id) ?? topCategories[0])
-      : undefined
+  const category = background.name === 'category' ? resolveCategory(background.id) : undefined
 
   useEffect(() => {
     document.title = card
       ? `${card.originalText} | ${BRAND}`
       : route.name === 'favorites'
         ? `כרטיסים שאהבתי | ${BRAND}`
-        : `${category?.title ?? 'כרטיסים'} | ${BRAND}`
-  }, [card, route, category])
+        : `${category ? [...new Set([category.top.title, category.shown.title])].join(', ') : 'כרטיסים'} | ${BRAND}`
+  }, [card, route, category?.shown.id])
 
   const search = (q: string) => {
     setQuery(q)
@@ -64,11 +62,11 @@ export function App() {
           query={query}
           onQuery={search}
           onSurprise={surprise}
-          activeCategory={results ? undefined : (category?.parent ?? category?.id)}
           favoritesActive={background.name === 'favorites'}
           blinkKey={card?.id}
         />
         <main className="mx-auto min-h-[70dvh] max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-10">
+          <CategoryBar active={results || missing ? undefined : category?.top.id} onPick={() => setQuery('')} />
           {missing ? (
             <div className="py-24 text-center">
               <h1 className="text-3xl font-extrabold">העמוד הזה עזב אותנו.</h1>
@@ -98,7 +96,7 @@ export function App() {
               />
             </>
           ) : (
-            category && <CategoryPage key={category.id} category={category} />
+            category && <CategoryPage key={category.top.id} {...category} />
           )}
         </main>
         <footer className="border-t border-line">

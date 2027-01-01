@@ -3,7 +3,7 @@
   "parent": "divorce",
   "title": "פרצופים",
   "subtitle": "הבעה קפואה, אביזר מוגזם ואמת אחת.",
-  "order": 1.5,
+  "order": 1,
   "subcategories": [
     { "id": "free", "title": "מזל טוב, השתחררת" },
     { "id": "honest", "title": "בינינו, אף פעם לא עפתי עליו" },
